@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ГОР-3.0 v9 — 2D-чертёж и раскрой (мм)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --foreground: #f1f5f9;
+      --muted-foreground: #94a3b8;
+      --card: #161f2e;
+      --card-border: #2c384b;
+      --border: #334155;
+      --primary: #38bdf8;
+      --primary-foreground: #090d12;
+      --chart-1: #38bdf8;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --error: #ef4444;
+    }
+    html, body {
+      background: #0f172a;
+      color: var(--foreground);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .tab-btn[aria-selected="true"] {
+      background-color: var(--primary);
+      color: var(--primary-foreground);
+      border-color: var(--primary);
+    }
+    .tab-btn[aria-selected="false"] {
+      background-color: transparent;
+      color: var(--muted-foreground);
+      border-color: var(--border);
+    }
+    .tab-btn[aria-selected="false"]:hover {
+      color: var(--foreground);
+      background-color: var(--card);
+    }
+    svg text {
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+  </style>
+</head>
+<body class="antialiased m-0 px-3 py-2 max-w-5xl mx-auto">
+  <div class="py-1.5 space-y-2 min-w-0">
+    <!-- Compact Top Control Bar -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)]">
+      <div class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap max-w-full pb-0.5" role="tablist">
+        <a href="./" class="px-2.5 py-1 text-xs font-semibold rounded border border-sky-400/60 bg-sky-500/15 text-sky-300 hover:bg-sky-500/25 transition-colors no-underline">
+          ← 3D-модель
+        </a>
+        <button type="button" role="tab" aria-selected="true" data-tab="asm"
+          class="tab-btn px-2.5 py-1 text-xs font-medium rounded border transition-colors cursor-pointer">
+          1. Сборка (цикл)
+        </button>
+        <button type="button" role="tab" aria-selected="false" data-tab="cut"
+          class="tab-btn px-2.5 py-1 text-xs font-medium rounded border transition-colors cursor-pointer">
+          2. Раскрой (мм)
+        </button>
+        <button type="button" role="tab" aria-selected="false" data-tab="sec"
+          class="tab-btn px-2.5 py-1 text-xs font-medium rounded border transition-colors cursor-pointer">
+          3. Разрез по осям
+        </button>
+        <button type="button" role="tab" aria-selected="false" data-tab="bom"
+          class="tab-btn px-2.5 py-1 text-xs font-medium rounded border transition-colors cursor-pointer">
+          4. Детали и запас
+        </button>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <span id="phase-badge" class="text-xs font-medium px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] tabular-nums">
+          1. Под нагрузкой 3,0 т
+        </span>
+        <button id="btn-speed" type="button"
+          class="px-2 py-1 text-xs font-semibold rounded border border-[var(--border)] bg-[var(--card)] text-[var(--warning)] cursor-pointer tabular-nums">
+          1×
+        </button>
+        <button id="btn-play" type="button"
+          class="px-2.5 py-1 text-xs font-medium rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] cursor-pointer">
+          ⏸ Пауза
+        </button>
+      </div>
+    </div>
+
+    <!-- TAB 1: ANIMATED ASSEMBLY CUTAWAY (Scale: 0.42 px/mm, origin (0,0) -> (215, 324)) -->
+    <div id="panel-asm" class="tab-panel w-full overflow-x-auto">
+      <svg viewBox="0 0 800 375" class="w-full min-w-[620px] h-auto block select-none">
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--muted-foreground)" />
+          </marker>
+          <marker id="arr-warn" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--warning)" />
+          </marker>
+        </defs>
+
+        <!-- Upper Crane Steel Sling around (130, 495) -> (269.6, 116.1) -->
+        <line x1="265.5" y1="6" x2="265.5" y2="116.1" stroke="var(--muted-foreground)" stroke-width="4.0" />
+        <line x1="273.7" y1="6" x2="273.7" y2="116.1" stroke="var(--muted-foreground)" stroke-width="4.0" />
+        <circle cx="269.6" cy="116.1" r="15.1" fill="none" stroke="var(--muted-foreground)" stroke-width="4.2" />
+        <text x="132" y="21" font-size="12" font-weight="600" fill="var(--foreground)">Строп на крюк 40 т</text>
+        <line x1="250" y1="17" x2="263" y2="17" stroke="var(--muted-foreground)" stroke-width="1.2" />
+
+        <!-- Back Cheek Plate (280x560 -> x=215..332.6, y=88.8..324.0) -->
+        <path d="M 215.0 313.1
+                 L 215.0 99.7
+                 Q 215.0 88.8, 225.9 88.8
+                 L 321.7 88.8
+                 Q 332.6 88.8, 332.6 99.7
+                 L 332.6 289.6
+                 Q 332.6 300.5, 321.7 300.5
+                 L 294.8 300.5
+                 L 294.8 281.6
+                 Q 294.8 275.7, 288.1 275.7
+                 L 270.4 275.7
+                 Q 264.6 275.7, 264.6 281.6
+                 L 264.6 324.0
+                 L 225.9 324.0
+                 Q 215.0 324.0, 215.0 313.1 Z"
+          fill="var(--card)" stroke="var(--foreground)" stroke-width="2" />
+
+        <!-- Solid Rear Spine Bar (X=0..22, Y=130..500 -> x=215..224.2, y=114.0..269.4) -->
+        <rect x="215.0" y="114.0" width="9.2" height="155.4" fill="var(--primary)" fill-opacity="0.24" stroke="var(--foreground)" stroke-width="1.4" />
+
+        <!-- Welded Doubler Bosses Ø104x12 (Top/Axis1) & Ø76x10 (Axis2!) -->
+        <circle cx="269.6" cy="116.1" r="21.8" fill="none" stroke="var(--primary)" stroke-width="1.4" stroke-dasharray="3,2" />
+        <circle cx="246.1" cy="289.6" r="21.8" fill="none" stroke="var(--primary)" stroke-width="1.4" stroke-dasharray="3,2" />
+        <circle cx="289.8" cy="175.3" r="16.0" fill="none" stroke="var(--primary)" stroke-width="1.4" stroke-dasharray="3,2" />
+
+        <!-- Solid Tail Nose Sweep Arc (R=251mm -> r=105.4px around 246.1, 289.6) -->
+        <path d="M 246.1 184.2 A 105.4 105.4 0 0 1 351.5 289.6" fill="none" stroke="var(--warning)" stroke-width="1.2" stroke-dasharray="4,3" opacity="0.7" />
+
+        <!-- Exact Vertical Tension Line (X=130 -> x=269.6, 0° tilt!) -->
+        <line x1="269.6" y1="116.1" x2="269.6" y2="346" stroke="var(--success)" stroke-width="1.3" stroke-dasharray="4,3" />
+
+        <!-- Top Suspension Pin (130;495 -> 269.6, 116.1) + Bushing Ø56x8 -->
+        <circle cx="269.6" cy="116.1" r="11.8" fill="var(--chart-1)" fill-opacity="0.3" stroke="var(--foreground)" stroke-width="1.6" />
+        <circle cx="269.6" cy="116.1" r="8.4" fill="var(--card)" stroke="var(--foreground)" stroke-width="1.8" />
+
+        <!-- Stopper Pin (228;100 -> 310.8, 282.0) with rubber sleeve Ø40 -->
+        <circle cx="310.8" cy="282.0" r="8.4" fill="var(--foreground)" fill-opacity="0.24" stroke="var(--foreground)" stroke-width="1.8" />
+        <circle cx="310.8" cy="282.0" r="5.0" fill="var(--foreground)" />
+
+        <!-- Upper Latch Stop Pin (192;493 -> 295.6, 116.9) -->
+        <circle cx="295.6" cy="116.9" r="2.8" fill="var(--muted-foreground)" />
+
+        <!-- Fixed Upper Spring Anchor Pin (50;405 -> 236.0, 153.9) -->
+        <circle cx="236.0" cy="153.9" r="3.0" fill="var(--foreground)" />
+
+        <!-- Back half of Lower Load Sling Loop -->
+        <g id="g-load-back">
+          <path d="M 269.6 298.0 C 263 301, 263 326, 269.6 339" fill="none" stroke="var(--muted-foreground)" stroke-width="4.0" stroke-dasharray="3,2" />
+        </g>
+
+        <!-- Animated Single-Piece Solid Hook (NO bearing, NO fork, solid tail R=36 at 246.1, 199.3) -->
+        <g id="g-hook">
+          <path d="M 225.1 289.6
+                   A 21 21 0 0 1 236.9 270.8
+                   L 236.9 224.0
+                   Q 236.9 213.0, 231.0 199.3
+                   A 15.1 15.1 0 0 1 261.2 199.3
+                   Q 255.3 213.0, 255.3 224.0
+                   L 255.3 270.8
+                   A 21 21 0 0 1 264.1 298.0
+                   L 291.7 298.0
+                   C 296.4 298.0, 296.4 307.6, 293.2 315.4
+                   C 289.6 323.0, 278.6 324.4, 259.6 324.4
+                   C 235.0 324.4, 225.1 309.6, 225.1 289.6 Z"
+            fill="var(--warning)" fill-opacity="0.34" stroke="var(--foreground)" stroke-width="2" />
+          <path d="M 248.9 184.5 A 15.1 15.1 0 0 1 261.0 202.0" fill="none" stroke="var(--foreground)" stroke-width="3.6" stroke-linecap="round" />
+          <circle cx="246.1" cy="289.6" r="8.4" fill="var(--card)" stroke="var(--foreground)" stroke-width="2" />
+          <circle cx="246.1" cy="289.6" r="2.8" fill="var(--foreground)" />
+        </g>
+
+        <!-- Front half of Lower Load Sling Loop -->
+        <g id="g-load-front">
+          <path d="M 269.6 298.0 C 276 301, 276 326, 269.6 339" fill="none" stroke="var(--foreground)" stroke-width="4.4" stroke-linecap="round" />
+          <circle cx="269.6" cy="298.3" r="3.2" fill="var(--success)" stroke="var(--foreground)" stroke-width="1.2" />
+          <line x1="269.6" y1="336" x2="269.6" y2="367" stroke="var(--foreground)" stroke-width="4.6" marker-end="url(#arr)" />
+          <text id="load-txt" x="282" y="362" font-size="13" font-weight="700" fill="var(--foreground)">3000 кгс</text>
+        </g>
+
+        <!-- Animated REINFORCED Bell-Crank Latch (Hub Ø68, hole Ø31, pin Ø30, wall 18mm 360°!) -->
+        <g id="g-latch">
+          <polygon points="265.1,199.7 262.7,197.0 260.6,194.1 259.4,192.0 258.0,189.3 256.9,186.4 276.4,170.4 338.0,23.0 340.0,20.2 343.2,18.7 346.6,19.0 349.5,21.0 351.0,24.2 350.7,27.6 303.2,180.2 300.7,184.5 296.9,187.7 292.2,189.4 287.3,189.4 282.6,187.7"
+            fill="var(--success)" fill-opacity="0.34" stroke="var(--success)" stroke-width="2" stroke-linejoin="round" />
+          <!-- Moving Spring Lug at (-12.2, +69.1) -> (284.6, 146.3) -->
+          <circle cx="284.6" cy="146.3" r="2.6" fill="var(--foreground)" />
+          <!-- Axis 2 Pin Ø30 (upgraded from Ø24!) -->
+          <circle cx="289.8" cy="175.3" r="6.5" fill="var(--card)" stroke="var(--foreground)" stroke-width="2" />
+          <!-- Pull eye Ø13 at (+130.0, +357.1) -> (344.4, 25.3) -->
+          <circle cx="344.4" cy="25.3" r="3.2" fill="var(--card)" stroke="var(--foreground)" stroke-width="1.6" />
+        </g>
+
+        <!-- Animated Upper Closing Return Spring -->
+        <path id="upper-spring" d="M 236.0 153.9 L 284.6 146.3" fill="none" stroke="var(--foreground)" stroke-width="2" stroke-linejoin="round" />
+
+        <!-- Animated Safety Pin (чека Ø16 at 254;446 -> 321.7, 136.7) -->
+        <g id="g-safety-pin">
+          <rect x="317.7" y="132.7" width="8.0" height="8.0" rx="4.0" fill="var(--error)" stroke="var(--foreground)" stroke-width="1.5" />
+          <line x1="325.7" y1="136.7" x2="346" y2="136.7" stroke="var(--error)" stroke-width="2.4" />
+          <circle cx="352" cy="136.7" r="4.4" fill="none" stroke="var(--error)" stroke-width="2" />
+        </g>
+
+        <!-- Animated SIDE-PULL Rope going RIGHT sideways far from load -->
+        <line id="pull-rope" x1="344.4" y1="25.3" x2="610" y2="96" stroke="var(--warning)" stroke-width="2.8" stroke-dasharray="6,3" marker-end="url(#arr-warn)" />
+        <text x="618" y="92" font-size="13" font-weight="700" fill="var(--warning)">Тяга СБОКУ (0°…-30°)</text>
+        <text x="618" y="108" font-size="12" fill="var(--foreground)">оператор ≥ 12 м в стороне</text>
+        <text x="618" y="124" font-size="12" fill="var(--muted-foreground)">от оси падения груза 3 т</text>
+
+        <!-- Clean Left Callouts -->
+        <text x="10" y="104" font-size="12" fill="var(--foreground)">Ось подвеса (130;495)</text>
+        <text x="10" y="120" font-size="12" fill="var(--primary)">+ бобышки Ø104×12</text>
+        <line x1="146" y1="108" x2="248" y2="115" stroke="var(--muted-foreground)" stroke-width="1" />
+
+        <text x="10" y="158" font-size="12" font-weight="700" fill="var(--success)">Верхняя пружина (50;405)</text>
+        <text x="10" y="174" font-size="12" fill="var(--muted-foreground)">F₀=5,6 кгс • на ЗАКРЫТИЕ</text>
+        <line x1="170" y1="158" x2="233" y2="154" stroke="var(--success)" stroke-width="1" />
+
+        <text x="10" y="210" font-size="12" font-weight="700" fill="var(--warning)">Монолитный хвост R=36</text>
+        <text x="10" y="226" font-size="12" fill="var(--muted-foreground)">без подшипника • наплавка Т-590</text>
+        <line x1="168" y1="210" x2="231" y2="201" stroke="var(--warning)" stroke-width="1" />
+
+        <text x="10" y="278" font-size="12" font-weight="600" fill="var(--foreground)">Ступица Ø100×40 (74;82)</text>
+        <text x="10" y="294" font-size="12" font-weight="600" fill="var(--primary)">+ бобышки Ø104×12</text>
+        <line x1="164" y1="286" x2="224" y2="288" stroke="var(--primary)" stroke-width="1" />
+
+        <text x="10" y="338" font-size="12" font-weight="600" fill="var(--success)">Прямой палец (e=+56)</text>
+        <text x="10" y="354" font-size="12" fill="var(--muted-foreground)">зазор до щёк 2×5 мм</text>
+
+        <!-- Clean Right Callouts -->
+        <text x="384" y="24" font-size="12" font-weight="600" fill="var(--foreground)">Усиленный курок +70° (L₂=380)</text>
+        <text x="384" y="40" font-size="12" fill="var(--success)">стенка у глаза 8,9 мм • дуга 0°</text>
+
+        <text x="486" y="170" font-size="12" font-weight="600" fill="var(--error)">Чека (254;446): 0 кгс!</text>
+        <text x="486" y="186" font-size="12" fill="var(--muted-foreground)">пружина жмёт влево в упор</text>
+        <line x1="358" y1="137" x2="482" y2="170" stroke="var(--error)" stroke-width="1" stroke-dasharray="2,2" />
+
+        <text x="486" y="218" font-size="12" font-weight="700" fill="var(--success)">Ось 2: Ø30 • ступица Ø68!</text>
+        <text x="486" y="234" font-size="12" fill="var(--primary)">стенка 18,0 мм (было 1,6 мм!)</text>
+        <line x1="298" y1="178" x2="482" y2="218" stroke="var(--success)" stroke-width="1.2" stroke-dasharray="2,2" />
+
+        <text x="486" y="278" font-size="12" fill="var(--foreground)">Упор-отбойник (228;100)</text>
+        <text x="486" y="294" font-size="12" fill="var(--muted-foreground)">стоп при 67,6°</text>
+        <line x1="319" y1="282" x2="482" y2="282" stroke="var(--muted-foreground)" stroke-width="1" />
+
+        <text x="486" y="328" font-size="13" font-weight="700" fill="var(--warning)">Сбоку: ~27 кгс (смазка)</text>
+        <text x="486" y="346" font-size="12" fill="var(--muted-foreground)">~32 холод / ~40 сухая • N=836 кгс</text>
+      </svg>
+    </div>
+
+    <!-- TAB 2: CUTTING LAYOUT & HOLE COORDINATES (mm) -->
+    <div id="panel-cut" class="tab-panel hidden w-full overflow-x-auto">
+      <svg viewBox="0 0 800 375" class="w-full min-w-[620px] h-auto block select-none">
+        <defs>
+          <marker id="arr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--muted-foreground)" />
+          </marker>
+        </defs>
+
+        <line x1="290" y1="10" x2="290" y2="365" stroke="var(--card-border)" stroke-width="1.5" stroke-dasharray="4,4" />
+        <line x1="516" y1="10" x2="516" y2="365" stroke="var(--card-border)" stroke-width="1.5" stroke-dasharray="4,4" />
+
+        <!-- PART 1: CHEEK 280x560 t=20 (scale 0.45 -> 126x252 at X0=56, Y0=294) -->
+        <text x="145" y="22" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground)">1. Щека 280×560 (+ бобышки)</text>
+        <path d="M 56.0 282.3
+                 L 56.0 53.7
+                 Q 56.0 42.0, 67.7 42.0
+                 L 170.3 42.0
+                 Q 182.0 42.0, 182.0 53.7
+                 L 182.0 257.1
+                 Q 182.0 268.8, 170.3 268.8
+                 L 141.5 268.8
+                 L 141.5 248.6
+                 Q 141.5 242.2, 134.3 242.2
+                 L 115.4 242.2
+                 Q 109.1 242.2, 109.1 248.6
+                 L 109.1 294.0
+                 L 67.7 294.0
+                 Q 56.0 294.0, 56.0 282.3 Z"
+          fill="var(--card)" stroke="var(--foreground)" stroke-width="2" />
+        <circle cx="56" cy="294" r="3" fill="var(--primary)" />
+        <text x="12" y="308" font-size="12" fill="var(--primary)">База 0;0</text>
+
+        <circle cx="114.5" cy="71.2" r="9.2" fill="none" stroke="var(--primary)" stroke-width="1.8" />
+        <text x="138" y="69" font-size="12" fill="var(--foreground)">Ø41 (130;495)</text>
+
+        <circle cx="170.3" cy="93.3" r="3.8" fill="none" stroke="var(--error)" stroke-width="1.8" />
+        <text x="180" y="97" font-size="12" fill="var(--error)">Ø17 (254;446)</text>
+
+        <circle cx="78.5" cy="111.8" r="2.5" fill="var(--success)" />
+        <line x1="81" y1="112" x2="146" y2="117" stroke="var(--success)" stroke-width="1" stroke-dasharray="2,2" />
+        <text x="148" y="121" font-size="12" fill="var(--success)">Ø10 пруж. (50;405)</text>
+
+        <circle cx="136.1" cy="134.7" r="7.0" fill="none" stroke="var(--success)" stroke-width="2" />
+        <text x="152" y="144" font-size="12" font-weight="600" fill="var(--success)">Ø31 (178;354)</text>
+
+        <circle cx="158.6" cy="249.0" r="5.6" fill="none" stroke="var(--foreground)" stroke-width="1.8" />
+        <text x="164" y="238" font-size="12" fill="var(--foreground)">Ø25 (228;100)</text>
+
+        <circle cx="89.3" cy="257.1" r="9.2" fill="none" stroke="var(--primary)" stroke-width="1.8" />
+        <text x="114" y="284" font-size="12" fill="var(--foreground)">Ø41 (74;82)</text>
+
+        <line x1="56" y1="322" x2="182" y2="322" stroke="var(--muted-foreground)" stroke-width="1.2" marker-start="url(#arr2)" marker-end="url(#arr2)" />
+        <text x="119" y="338" text-anchor="middle" font-size="12" font-weight="600" fill="var(--foreground)">280 мм</text>
+        <line x1="38" y1="42" x2="38" y2="294" stroke="var(--muted-foreground)" stroke-width="1.2" marker-start="url(#arr2)" marker-end="url(#arr2)" />
+        <text x="32" y="168" text-anchor="middle" font-size="12" font-weight="600" fill="var(--foreground)" transform="rotate(-90 32 168)">560 мм</text>
+
+        <!-- PART 2: SINGLE-PIECE SOLID HOOK t=40 -->
+        <text x="403" y="22" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground)">2. Цельный крюк t=40 (без вилки)</text>
+        <path d="M 332 246
+                 A 25 25 0 0 1 346.0 223.5
+                 L 346.0 165
+                 Q 346.0 150, 339.0 130
+                 A 18 18 0 0 1 375.0 130
+                 Q 368.0 150, 368.0 165
+                 L 368.0 223.5
+                 A 25 25 0 0 1 378.8 256.0
+                 L 412.0 256.0
+                 C 417.6 256.0, 417.6 268, 414 277.5
+                 C 409 287, 396 289, 373 289
+                 C 344 289, 332 271, 332 246 Z"
+          fill="var(--warning)" fill-opacity="0.28" stroke="var(--foreground)" stroke-width="2" />
+        <path d="M 360 112.2 A 18 18 0 0 1 374.8 133" fill="none" stroke="var(--foreground)" stroke-width="3.6" stroke-linecap="round" />
+        <circle cx="357" cy="246" r="10.0" fill="var(--card)" stroke="var(--primary)" stroke-width="1.8" />
+
+        <line x1="314" y1="130" x2="314" y2="246" stroke="var(--muted-foreground)" stroke-width="1.2" marker-start="url(#arr2)" marker-end="url(#arr2)" />
+        <text x="308" y="188" text-anchor="middle" font-size="12" font-weight="600" fill="var(--foreground)" transform="rotate(-90 308 188)">L₁=215</text>
+
+        <text x="384" y="122" font-size="12" font-weight="600" fill="var(--warning)">Хвост R=36</text>
+        <text x="384" y="138" font-size="12" fill="var(--muted-foreground)">наплавка Т-590</text>
+        <text x="384" y="154" font-size="12" fill="var(--success)">1 деталь без паза!</text>
+        <text x="384" y="218" font-size="12" fill="var(--foreground)">Отв. Ø41 (Ø100)</text>
+        <text x="420" y="264" font-size="12" font-weight="600" fill="var(--success)">Прямой палец</text>
+        <text x="420" y="280" font-size="12" fill="var(--primary)">вылет 116×60</text>
+        <text x="403" y="340" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">Плечо e = +56 мм • без подшипника</text>
+
+        <!-- PART 3: REINFORCED LATCH LEVER t=20 (Hub Ø68, hole Ø31, L2=380) -->
+        <text x="658" y="22" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground)">3. Усиленный курок (Ø68, отв. Ø31)</text>
+        <polygon points="619.1,226.7 616.9,224.2 614.9,221.4 613.8,219.5 612.5,216.9 611.5,214.3 629.6,199.5 686.8,62.6 688.7,60.0 691.6,58.6 694.8,58.9 697.5,60.7 698.8,63.6 698.5,66.9 654.4,208.5 652.1,212.5 648.6,215.5 644.3,217.1 639.7,217.1 635.4,215.5"
+          fill="var(--success)" fill-opacity="0.28" stroke="var(--foreground)" stroke-width="2" stroke-linejoin="round" />
+        <circle cx="642.0" cy="204.0" r="6.0" fill="var(--card)" stroke="var(--success)" stroke-width="2" />
+        <circle cx="637.2" cy="177.1" r="2.6" fill="var(--foreground)" />
+        <circle cx="692.7" cy="64.7" r="3.2" fill="var(--card)" stroke="var(--warning)" stroke-width="1.6" />
+
+        <line x1="665" y1="204" x2="715" y2="66" stroke="var(--muted-foreground)" stroke-width="1.2" marker-start="url(#arr2)" marker-end="url(#arr2)" />
+        <text x="748" y="138" text-anchor="middle" font-size="12" font-weight="600" fill="var(--foreground)">L₂=380 (+70°)</text>
+        <text x="530" y="252" font-size="12" font-weight="700" fill="var(--success)">• Ступица Ø68 → стенка 18,0 мм 360°!</text>
+        <text x="530" y="272" font-size="12" fill="var(--foreground)">• Плечо коническое: 68 → 32 мм</text>
+        <text x="530" y="292" font-size="12" fill="var(--foreground)">• Дуга R=82,6 строго из Оси 2 (0°)</text>
+        <text x="530" y="312" font-size="12" fill="var(--foreground)">• Проушина Ø13 (стенка 8,9 мм)</text>
+        <text x="530" y="332" font-size="12" fill="var(--warning)">• Ось 2: Ø30 Ст45 + 2 втулки по 14,5</text>
+      </svg>
+    </div>
+
+    <!-- TAB 3: CROSS-SECTION THROUGH PINS (Axis 2 upgraded to Ø30 + Ø76x10 bosses!) -->
+    <div id="panel-sec" class="tab-panel hidden w-full overflow-x-auto">
+      <svg viewBox="0 0 800 375" class="w-full min-w-[620px] h-auto block select-none">
+        <defs>
+          <marker id="arr3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--muted-foreground)" />
+          </marker>
+          <pattern id="sec-steel" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <line x1="0" y1="0" x2="0" y2="8" stroke="var(--border)" stroke-width="1.5" />
+          </pattern>
+        </defs>
+
+        <text x="400" y="22" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground)">Разрез спереди (20 + 50 + 20 = 90 мм, с бобышками 114 мм)</text>
+        <line x1="300" y1="40" x2="300" y2="335" stroke="var(--muted-foreground)" stroke-width="1" stroke-dasharray="8,4,2,4" />
+
+        <!-- Cheeks: 20 + 50 + 20 -->
+        <rect x="240" y="50" width="26" height="252" fill="url(#sec-steel)" stroke="var(--foreground)" stroke-width="2" />
+        <rect x="334" y="50" width="26" height="252" fill="url(#sec-steel)" stroke="var(--foreground)" stroke-width="2" />
+
+        <!-- Welded Doubler Bosses Ø104x12 (Top & Axis 1) -->
+        <rect x="224" y="54" width="16" height="54" fill="var(--primary)" fill-opacity="0.3" stroke="var(--foreground)" stroke-width="1.6" />
+        <rect x="360" y="54" width="16" height="54" fill="var(--primary)" fill-opacity="0.3" stroke="var(--foreground)" stroke-width="1.6" />
+        <rect x="224" y="232" width="16" height="54" fill="var(--primary)" fill-opacity="0.3" stroke="var(--foreground)" stroke-width="1.6" />
+        <rect x="360" y="232" width="16" height="54" fill="var(--primary)" fill-opacity="0.3" stroke="var(--foreground)" stroke-width="1.6" />
+
+        <!-- Welded Doubler Bosses Ø76x10 (Axis 2 upgraded!) -->
+        <rect x="227" y="114" width="13" height="38" fill="var(--success)" fill-opacity="0.3" stroke="var(--foreground)" stroke-width="1.6" />
+        <rect x="360" y="114" width="13" height="38" fill="var(--success)" fill-opacity="0.3" stroke="var(--foreground)" stroke-width="1.6" />
+
+        <!-- 1. Top Pin Ø40 + Bushing Ø56x8 + Castle Nuts -->
+        <rect x="266" y="63" width="68" height="36" fill="var(--chart-1)" fill-opacity="0.35" stroke="var(--foreground)" stroke-width="1.6" />
+        <rect x="206" y="70" width="188" height="22" rx="2" fill="var(--card)" stroke="var(--foreground)" stroke-width="1.8" />
+        <rect x="210" y="64" width="14" height="34" fill="var(--foreground)" fill-opacity="0.2" stroke="var(--foreground)" stroke-width="1.4" />
+        <rect x="376" y="64" width="14" height="34" fill="var(--foreground)" fill-opacity="0.2" stroke="var(--foreground)" stroke-width="1.4" />
+
+        <!-- 2. Axis 2 UPGRADED Pin Ø30 + Hub Ø68x20 + 2 spacer bushings Ø48x14.5 -->
+        <rect x="266" y="120" width="20" height="26" fill="var(--muted-foreground)" fill-opacity="0.3" stroke="var(--foreground)" stroke-width="1.4" />
+        <rect x="286" y="116" width="28" height="34" fill="var(--success)" fill-opacity="0.38" stroke="var(--success)" stroke-width="2" />
+        <rect x="314" y="120" width="20" height="26" fill="var(--muted-foreground)" fill-opacity="0.3" stroke="var(--foreground)" stroke-width="1.4" />
+        <rect x="216" y="124" width="168" height="18" rx="2" fill="var(--card)" stroke="var(--foreground)" stroke-width="1.8" />
+
+        <!-- 3. SOLID Hook Tail t=40 (NO fork, NO axle, NO bearing!) -->
+        <rect x="273" y="168" width="54" height="54" rx="3" fill="var(--warning)" fill-opacity="0.36" stroke="var(--foreground)" stroke-width="2" />
+        <rect x="273" y="168" width="54" height="7" fill="var(--foreground)" fill-opacity="0.45" />
+
+        <!-- 4. Axis 1 Hook t=40 + Pin Ø40 + Castle Nuts -->
+        <rect x="273" y="232" width="54" height="72" rx="4" fill="var(--warning)" fill-opacity="0.3" stroke="var(--foreground)" stroke-width="2" />
+        <rect x="206" y="248" width="188" height="22" rx="2" fill="var(--card)" stroke="var(--foreground)" stroke-width="1.8" />
+        <rect x="210" y="242" width="14" height="34" fill="var(--foreground)" fill-opacity="0.2" stroke="var(--foreground)" stroke-width="1.4" />
+        <rect x="376" y="242" width="14" height="34" fill="var(--foreground)" fill-opacity="0.2" stroke="var(--foreground)" stroke-width="1.4" />
+
+        <line x1="240" y1="342" x2="266" y2="342" stroke="var(--muted-foreground)" stroke-width="1.2" />
+        <line x1="266" y1="342" x2="334" y2="342" stroke="var(--primary)" stroke-width="1.4" marker-start="url(#arr3)" marker-end="url(#arr3)" />
+        <line x1="334" y1="342" x2="360" y2="342" stroke="var(--muted-foreground)" stroke-width="1.2" />
+        <text x="253" y="358" text-anchor="middle" font-size="12" fill="var(--foreground)">20</text>
+        <text x="300" y="358" text-anchor="middle" font-size="12" font-weight="700" fill="var(--primary)">50</text>
+        <text x="347" y="358" text-anchor="middle" font-size="12" fill="var(--foreground)">20</text>
+
+        <line x1="390" y1="81" x2="435" y2="81" stroke="var(--muted-foreground)" stroke-width="1" />
+        <text x="442" y="77" font-size="12" font-weight="600" fill="var(--foreground)">Подвес: палец Ø40 + гайки/шплинты</text>
+        <text x="442" y="93" font-size="12" fill="var(--primary)">опора 2×(20+12)=64 мм + втулка Ø56×8</text>
+
+        <line x1="384" y1="133" x2="435" y2="133" stroke="var(--success)" stroke-width="1.2" />
+        <text x="442" y="129" font-size="12" font-weight="700" fill="var(--success)">Курок Ø68×20 + палец Ø30 (Ст45)</text>
+        <text x="442" y="145" font-size="12" fill="var(--muted-foreground)">бобышки Ø76×10 (опора 60 мм, k=11,9×)</text>
+
+        <line x1="327" y1="195" x2="435" y2="195" stroke="var(--warning)" stroke-width="1" />
+        <text x="442" y="191" font-size="12" font-weight="600" fill="var(--warning)">Цельный хвост крюка t=40 (R=36)</text>
+        <text x="442" y="207" font-size="12" fill="var(--muted-foreground)">без паза/оси/подшипника • Т-590 + смазка</text>
+
+        <line x1="390" y1="259" x2="435" y2="259" stroke="var(--primary)" stroke-width="1" />
+        <text x="442" y="255" font-size="12" font-weight="600" fill="var(--foreground)">Ось 1 (74;82): палец Ø40 + бобышки</text>
+        <text x="442" y="271" font-size="12" fill="var(--muted-foreground)">ступица крюка Ø100×40 (зазор до щёк 5 мм)</text>
+
+        <text x="442" y="314" font-size="12" fill="var(--foreground)">• Сплошная задняя спинка 22×50×370</text>
+        <text x="442" y="330" font-size="12" fill="var(--muted-foreground)">  — жёсткий сварной короб + защита пружины</text>
+      </svg>
+    </div>
+
+    <!-- TAB 4: BOM, STRENGTH AUDIT & SAFETY -->
+    <div id="panel-bom" class="tab-panel hidden">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <div class="border border-[var(--border)] rounded bg-[var(--card)] p-2.5">
+          <div class="font-semibold text-[var(--foreground)] mb-1.5">Спецификация ГОР-3.0 v9 «Усиленный курок» (~49 кг)</div>
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+                <th class="py-1 pr-2 font-medium">Деталь</th>
+                <th class="py-1 pr-2 font-medium">Материал / размер</th>
+                <th class="py-1 text-right font-medium">Кол.</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[var(--card-border)]">
+              <tr><td class="py-1 pr-2">1. Щека + бобышки</td><td class="py-1 pr-2 font-mono">Лист 20 (280×560) + 4×Ø104 + 2×Ø76</td><td class="py-1 text-right">2+6 шт</td></tr>
+              <tr><td class="py-1 pr-2">2. Сплошная спинка</td><td class="py-1 pr-2 font-mono">Полоса 22×50, L=370</td><td class="py-1 text-right">1 шт.</td></tr>
+              <tr><td class="py-1 pr-2">3. Цельный крюк (без вилки)</td><td class="py-1 pr-2 font-mono">Лист 40 (Ø100, хвост R=36, Т-590)</td><td class="py-1 text-right">1 шт.</td></tr>
+              <tr><td class="py-1 pr-2">4. Усиленный курок</td><td class="py-1 pr-2 font-mono">Лист 20 (ступ. Ø68, отв. Ø31, L₂=380)</td><td class="py-1 text-right">1 шт.</td></tr>
+              <tr><td class="py-1 pr-2">5. Верхняя пружина</td><td class="py-1 pr-2 font-mono">Растяж. Ø20×117 (F₀=5,6 кгс)</td><td class="py-1 text-right">1 шт.</td></tr>
+              <tr><td class="py-1 pr-2">6. Пальцы Ст45</td><td class="py-1 pr-2 font-mono">Ø40×2 / Ø30 (Ось 2!) / Ø24 / Ø10</td><td class="py-1 text-right">компл.</td></tr>
+              <tr><td class="py-1 pr-2">7. Чека + втулки</td><td class="py-1 pr-2 font-mono">Ø16 (254;446) + 2×Ø48×14,5</td><td class="py-1 text-right">компл.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="border border-[var(--border)] rounded bg-[var(--card)] p-2.5 space-y-2">
+          <div class="font-semibold text-[var(--foreground)]">Проверка прочности курка (было → стало)</div>
+          <ul class="space-y-1 list-disc list-inside text-[var(--foreground)] leading-snug">
+            <li><span class="font-medium text-[var(--success)]">Убрано слабое место v8:</span> стенка вокруг Оси 2 увеличена с <span class="font-mono text-[var(--error)]">1,6 мм</span> до <span class="font-mono font-semibold text-[var(--success)]">18,0 мм</span> (360°), палец усилен Ø24 → <span class="font-mono">Ø30 мм</span> (изгиб <span class="font-mono">30 МПа, k=11,9×</span>), бобышки <span class="font-mono">Ø76×10</span> (опора 60 мм).</li>
+            <li><span class="font-medium">Плечо и проушина:</span> плавный конус <span class="font-mono">68 → 32 мм</span>, стенка у проушины Ø13 — <span class="font-mono">8,9 мм</span>, ход крюка чистый (<span class="font-mono">+6,5 мм</span> до ступицы).</li>
+            <li><span class="font-medium">Без подшипника:</span> боковой рывок (≥ 12 м): <span class="font-mono">~27 кгс</span> (смазка) / <span class="font-mono">~32 кгс</span> (холод) / <span class="font-mono">~40 кгс</span> (сухая); на чеке <span class="font-mono">0 кгс</span>.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const tabs = document.querySelectorAll('.tab-btn');
+    const panels = document.querySelectorAll('.tab-panel');
+    tabs.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        tabs.forEach(b => b.setAttribute('aria-selected', String(b === btn)));
+        panels.forEach(p => p.classList.toggle('hidden', p.id !== 'panel-' + target));
+      });
+    });
+
+    const gHook = document.getElementById('g-hook');
+    const gLatch = document.getElementById('g-latch');
+    const gSafety = document.getElementById('g-safety-pin');
+    const gLoadBack = document.getElementById('g-load-back');
+    const gLoadFront = document.getElementById('g-load-front');
+    const loadTxt = document.getElementById('load-txt');
+    const pullRope = document.getElementById('pull-rope');
+    const upperSpring = document.getElementById('upper-spring');
+    const phaseBadge = document.getElementById('phase-badge');
+    const btnPlay = document.getElementById('btn-play');
+    const btnSpeed = document.getElementById('btn-speed');
+
+    const CYCLE_MS = 5600;
+    let playing = true, speedMul = 1.0, simMs = 0, lastTs = null;
+
+    const easeInOut = u => u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+    const clamp01 = v => Math.max(0, Math.min(1, v));
+    const lerp = (a, b, t) => a + (b - a) * t;
+
+    btnPlay.addEventListener('click', () => {
+      playing = !playing;
+      btnPlay.textContent = playing ? '⏸ Пауза' : '▶ Пуск';
+      if (playing) lastTs = null;
+    });
+
+    btnSpeed.addEventListener('click', () => {
+      speedMul = speedMul === 1.0 ? 0.5 : 1.0;
+      btnSpeed.textContent = speedMul === 0.5 ? '0.5×' : '1×';
+    });
+
+    function drawCoilPath(ax, ay, bx, by, coils, amp) {
+      const dx = bx - ax, dy = by - ay;
+      const len = Math.hypot(dx, dy) || 1;
+      const ux = dx / len, uy = dy / len;
+      const px = -uy, py = ux;
+      const pad = 6;
+      let d = `M ${ax.toFixed(1)} ${ay.toFixed(1)} L ${(ax + ux * pad).toFixed(1)} ${(ay + uy * pad).toFixed(1)}`;
+      const bodyLen = Math.max(10, len - 2 * pad);
+      const nPts = coils * 2;
+      for (let i = 1; i <= nPts; i++) {
+        const u = (i - 0.5) / nPts;
+        const dist = pad + u * bodyLen;
+        const side = (i % 2 === 1 ? 1 : -1) * amp;
+        const wx = ax + ux * dist + px * side;
+        const wy = ay + uy * dist + py * side;
+        d += ` L ${wx.toFixed(1)} ${wy.toFixed(1)}`;
+      }
+      d += ` L ${(bx - ux * pad).toFixed(1)} ${(by - uy * pad).toFixed(1)} L ${bx.toFixed(1)} ${by.toFixed(1)}`;
+      return d;
+    }
+
+    function renderFrame(ms) {
+      const t = (ms % CYCLE_MS) / 1000;
+      let hookDeg = 0;   // CW around (246.1, 289.6)
+      let latchDeg = 0;  // CW around (289.8, 175.3)
+      let pinDx = 0;
+      let loadX = 0, loadY = 0;
+      let loadAlpha = 1;
+      let ropePull = false;
+
+      if (t < 1.5) {
+        const u = clamp01((t - 0.6) / 0.6);
+        pinDx = lerp(0, 34, easeInOut(u));
+        phaseBadge.textContent = t < 0.7 ? '1. Под нагрузкой 3,0 т (чека)' : '1. Чека снята — держит дуга 0°';
+        loadTxt.textContent = '3000 кгс';
+      } else if (t < 2.3) {
+        const u = easeInOut((t - 1.5) / 0.8);
+        pinDx = 34;
+        latchDeg = lerp(0, 44, u);
+        ropePull = true;
+        phaseBadge.textContent = '2. Рывок сбоку (~27–40 кгс)';
+        loadTxt.textContent = '3000 кгс';
+      } else if (t < 3.6) {
+        const raw = (t - 2.3) / 1.3;
+        const openU = clamp01(raw / 0.45);
+        const bounce = raw > 0.45 && raw < 0.65 ? -1.8 * Math.sin(((raw - 0.45) / 0.2) * Math.PI) : 0;
+        hookDeg = 67.6 * (1 - Math.pow(1 - openU, 2)) + bounce;
+        latchDeg = raw < 0.58 ? 44 : lerp(44, 0, clamp01((raw - 0.58) / 0.35));
+        ropePull = raw < 0.58;
+        pinDx = 34;
+        const dropU = clamp01((raw - 0.14) / 0.86);
+        loadX = 5 * clamp01(dropU / 0.35);
+        loadY = 74 * dropU * dropU;
+        loadAlpha = 1 - clamp01((dropU - 0.55) / 0.45);
+        phaseBadge.textContent = '3. Палец упал — сброс 3,0 т!';
+        loadTxt.textContent = 'Сброс!';
+      } else {
+        const u = easeInOut((t - 3.6) / 2.0);
+        hookDeg = lerp(67.6, 0, clamp01(u / 0.65));
+        if (u > 0.25 && u < 0.72) {
+          latchDeg = 44 * Math.sin(((u - 0.25) / 0.47) * Math.PI);
+        }
+        pinDx = lerp(34, 0, clamp01((u - 0.72) / 0.28));
+        loadAlpha = clamp01((u - 0.55) / 0.35);
+        phaseBadge.textContent = '4. Пружина взвела рычаг (0 кгс на чеке)';
+        loadTxt.textContent = '3000 кгс';
+      }
+
+      gHook.setAttribute('transform', `rotate(${hookDeg.toFixed(1)}, 246.1, 289.6)`);
+      gLatch.setAttribute('transform', `rotate(${latchDeg.toFixed(1)}, 289.8, 175.3)`);
+      gSafety.setAttribute('transform', `translate(${pinDx.toFixed(1)}, 0)`);
+      gSafety.setAttribute('opacity', pinDx > 24 ? '0.45' : '1');
+
+      gLoadBack.setAttribute('transform', `translate(${loadX.toFixed(1)}, ${loadY.toFixed(1)})`);
+      gLoadBack.setAttribute('opacity', loadAlpha.toFixed(2));
+      gLoadFront.setAttribute('transform', `translate(${loadX.toFixed(1)}, ${loadY.toFixed(1)})`);
+      gLoadFront.setAttribute('opacity', loadAlpha.toFixed(2));
+
+      // Side-pull rope from rotating upper eye (344.4, 25.3) sideways right to (610, 96)
+      const rad = latchDeg * Math.PI / 180;
+      const ex = 289.8 + (344.4 - 289.8) * Math.cos(rad) - (25.3 - 175.3) * Math.sin(rad);
+      const ey = 175.3 + (344.4 - 289.8) * Math.sin(rad) + (25.3 - 175.3) * Math.cos(rad);
+      pullRope.setAttribute('x1', ex.toFixed(1));
+      pullRope.setAttribute('y1', ey.toFixed(1));
+      pullRope.setAttribute('x2', '610');
+      pullRope.setAttribute('y2', '96');
+      pullRope.setAttribute('stroke-width', ropePull ? '3.8' : '2.4');
+
+      // Upper return spring from (236.0, 153.9) to rotating lug (284.6, 146.3)
+      const sx = 289.8 + (284.6 - 289.8) * Math.cos(rad) - (146.3 - 175.3) * Math.sin(rad);
+      const sy = 175.3 + (284.6 - 289.8) * Math.sin(rad) + (146.3 - 175.3) * Math.cos(rad);
+      upperSpring.setAttribute('d', drawCoilPath(236.0, 153.9, sx, sy, 7, 4.0));
+    }
+
+    function tick(ts) {
+      if (playing) {
+        if (lastTs !== null) simMs += Math.min(100, ts - lastTs) * speedMul;
+        lastTs = ts;
+        renderFrame(simMs);
+      }
+      requestAnimationFrame(tick);
+    }
+
+    renderFrame(0);
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>
