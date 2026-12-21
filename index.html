@@ -367,7 +367,7 @@
       <tbody>
         <tr><td>1. Щека + бобышки</td><td class="mono">Лист 20 (280×560) + 4×Ø104×12 + 2×Ø76×10 + 2×Ø56×8</td><td class="num">2+8 шт</td></tr>
         <tr><td>2. Сплошная спинка</td><td class="mono">Полоса 22×50, L=370 (между щёк)</td><td class="num">1 шт.</td></tr>
-        <tr><td>3. Цельный крюк (без вилки)</td><td class="mono">Лист 40 (ступ. Ø100, хвост R=36, наплавка Т-590)</td><td class="num">1 шт.</td></tr>
+        <tr><td>3. Цельный крюк (без вилки)</td><td class="mono">Лист 40 (ступ. Ø124 + пятка, хвост R=36, Т-590)</td><td class="num">1 шт.</td></tr>
         <tr><td>4. Усиленный курок (+70°)</td><td class="mono">Лист 20 (ступица Ø68, отв. Ø31, L₂=380, дуга 0°)</td><td class="num">1 шт.</td></tr>
         <tr><td>5. Верхняя пружина</td><td class="mono">Растяж. Ø20×117 (F₀=5,6 кгс), штифт (50;405)</td><td class="num">1 шт.</td></tr>
         <tr><td>6. Координаты отв.</td><td class="mono">(130;495)Ø41 • (74;82)Ø41 • (178;354)Ø31 • (228;100)Ø25 • (254;446)Ø17</td><td class="num">от 0;0</td></tr>
@@ -378,6 +378,7 @@
       <strong>Усиление поворота курка (убрана тонкая стенка 1,6 мм!):</strong>
       <ol>
         <li><span class="ok-txt">Ступица Ø68 + палец Ø30 (Ст45):</span> стенка вокруг отверстия Ø31 увеличена с <strong>1,6 мм до 18,0 мм</strong> 360° (в <strong>11×</strong> толще!), палец Оси 2 усилен Ø24 → <strong>Ø30 мм</strong> (k<sub>изг</sub> = <strong>11,9×</strong>), бобышки на щеках увеличены до <strong>Ø76×10 мм</strong> (опора 60 мм). Проушина верёвки — стенка <strong>8,9 мм</strong>.</li>
+        <li><span class="ok-txt">Усиленная пятка крюка (Ось 1):</span> ступица Ø100 → <strong>Ø124 мм</strong> (R=62) с полной нижней пяткой до y=-78 (стенка <strong>41,5 мм</strong> слева, <strong>46,3 мм</strong> по диагонали, <strong>56,9 мм</strong> под пальцем), зазор до спинки <strong>+7,0 мм</strong>.</li>
         <li><span class="ok-txt">Без подшипника:</span> цельный крюк t=40 с круглым хвостом R=36 под наплавку Т-590 + морозостойкая смазка; боковой рывок (L₂=380, дуга 0°): <strong>~27 кгс</strong> смазка / <strong>~32 кгс</strong> холод / <strong>~40 кгс</strong> сухая.</li>
         <li><strong>Безопасность:</strong> верхняя пружина держит 0 кгс на чеке (254;446), стрела крана 40 т втянута на 100%, запас ≥ 3 м, верёвка ≥ 12 м сбоку.</li>
       </ol>
@@ -919,8 +920,9 @@ const t="175",e={LEFT:0,MIDDLE:1,RIGHT:2,ROTATE:0,DOLLY:1,PAN:2},i={ROTATE:0,PAN
       rigGroup.add(hookGroup);
 
       const hookShape = new THREE.Shape();
-      hookShape.absarc(0, 0, 0.50, Math.PI * 0.64, Math.PI * 1.48, false);
-      hookShape.bezierCurveTo(0.08, -0.52, 0.26, -0.78, 0.56, -0.78);
+      // Reinforced Ø124 (R=62mm) hub + massive C1-smooth bottom-left heel flush with finger bottom (y=-78mm), +7.0mm clear of spine!
+      hookShape.absarc(0, 0, 0.62, 2.0797, Math.PI, false);
+      hookShape.bezierCurveTo(-0.62, -0.40, -0.34, -0.78, 0.06, -0.78);
       hookShape.lineTo(0.92, -0.78);
       hookShape.bezierCurveTo(1.12, -0.78, 1.20, -0.60, 1.18, -0.36);
       hookShape.bezierCurveTo(1.17, -0.23, 1.13, -0.20, 1.04, -0.20);
@@ -930,7 +932,8 @@ const t="175",e={LEFT:0,MIDDLE:1,RIGHT:2,ROTATE:0,DOLLY:1,PAN:2},i={ROTATE:0,PAN
       hookShape.quadraticCurveTo(0.22, 1.82, 0.36, 2.15);
       hookShape.absarc(0, 2.15, 0.36, 0, Math.PI, false);
       hookShape.quadraticCurveTo(-0.22, 1.82, -0.22, 1.56);
-      hookShape.lineTo(-0.22, 0.45);
+      hookShape.lineTo(-0.22, 0.6812);
+      hookShape.absarc(-0.38, 0.6812, 0.16, 0, -1.0619, true);
       hookShape.closePath();
 
       const holeAxis1 = new THREE.Path();
